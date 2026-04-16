@@ -1,0 +1,9 @@
+{
+  "version": 2,
+  "builds": [
+    { "src": "api/tv_webhook.py", "use": "@vercel/python" }
+  ],
+  "routes": [
+    { "src": "/api/tv_webhook", "dest": "/api/tv_webhook.py" }
+  ]
+}

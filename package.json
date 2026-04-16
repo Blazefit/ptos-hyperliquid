@@ -1,0 +1,5 @@
+{
+  "name": "ptos-hyperliquid",
+  "version": "1.0.0",
+  "description": "PTOS TradingView webhook → Hyperliquid execution"
+}
