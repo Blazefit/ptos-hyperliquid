@@ -225,8 +225,15 @@ DASHBOARD_USER=admin
 DASHBOARD_PASS=<check existing vercel env>
 DISCORD_WEBHOOK_ID=<check existing vercel env>
 DISCORD_WEBHOOK_TOKEN=<check existing vercel env>
-WEBHOOK_SECRET=<optional shared secret>
+WEBHOOK_SECRET=<REQUIRED long random shared secret>
 ```
+
+> **WEBHOOK_SECRET is mandatory.** This endpoint executes live trades, so the
+> webhook fails closed: if `WEBHOOK_SECRET` is unset on the server, every request
+> is rejected with HTTP 503. TradingView alerts must include the same value in the
+> JSON body as `"secret": "<value>"`. Generate one with
+> `python -c "import secrets; print(secrets.token_urlsafe(32))"`.
+> See `.env.example` for the full variable list.
 
 ### 4. Verify
 - Send test alert from TradingView

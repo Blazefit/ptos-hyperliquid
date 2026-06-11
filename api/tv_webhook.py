@@ -24,6 +24,7 @@ Architecture:
   - Dashboard calls Hyperliquid SDK (market_open / market_close)
 """
 
+import hmac
 import json
 import os
 import logging
@@ -41,7 +42,7 @@ DASHBOARD_USER = os.environ.get("DASHBOARD_USER", "admin")
 DASHBOARD_PASS = os.environ.get("DASHBOARD_PASS", "")
 DISCORD_WEBHOOK_ID = os.environ.get("DISCORD_WEBHOOK_ID", "")
 DISCORD_WEBHOOK_TOKEN = os.environ.get("DISCORD_WEBHOOK_TOKEN", "")
-WEBHOOK_SECRET = os.environ.get("WEBHOOK_SECRET", "")  # Optional shared secret
+WEBHOOK_SECRET = os.environ.get("WEBHOOK_SECRET", "")  # REQUIRED shared secret — auth fails closed if unset
 
 VALID_SYMBOLS = {"BTC", "ETH", "SOL"}
 VALID_ACTIONS = {"BUY", "SELL", "CLOSE"}
@@ -205,10 +206,18 @@ def handle(event, context):
         log.error(f"Failed to parse body: {e}")
         return {"statusCode": 400, "body": json.dumps({"ok": False, "error": "Invalid JSON"})}
 
-    log.info(f"PTOS webhook received: {body}")
+    log.info("PTOS webhook received")
 
-    # Optional: verify shared secret
-    if WEBHOOK_SECRET and body.get("secret") != WEBHOOK_SECRET:
+    # Verify shared secret — FAIL CLOSED.
+    # This endpoint executes live trades, so authentication is mandatory.
+    # If WEBHOOK_SECRET is not configured on the server, reject every request
+    # rather than silently allowing unauthenticated trade execution.
+    if not WEBHOOK_SECRET:
+        log.error("WEBHOOK_SECRET is not configured; rejecting request (fail closed)")
+        return {"statusCode": 503, "body": json.dumps({"ok": False, "error": "Webhook auth not configured"})}
+
+    provided_secret = body.get("secret", "")
+    if not isinstance(provided_secret, str) or not hmac.compare_digest(provided_secret, WEBHOOK_SECRET):
         return {"statusCode": 403, "body": json.dumps({"ok": False, "error": "Invalid secret"})}
 
     # Parse signal
